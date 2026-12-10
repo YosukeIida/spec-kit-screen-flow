@@ -3,8 +3,8 @@ schema_version: "1.0"
 extension:
   id: screen-flow
   name: "Screen Flow Mock"
-  version: "0.1.0"
-  description: "Draws every screen state of a feature as a tap-through mock: one HTML file with the tap table, part-state sheets and a layout spec, plus a Claude Design canvas when the agent can publish one"
+  version: "0.2.0"
+  description: "Draws every screen state of a feature in the app's look as a tap-through mock with a flow map, in one HTML file; on request adds part sheets, a Figma-like layer inspector and tokens"
   author: YosukeIida
   repository: https://github.com/YosukeIida/spec-kit-screen-flow
   license: MIT
@@ -16,7 +16,7 @@ provides:
   commands:
     - name: speckit.screen-flow.mock
       file: commands/speckit.screen-flow.mock.md
-      description: "Draw the feature's screens, part states, taps and layout spec as mock/index.html"
+      description: "Draw the feature's screens and how they connect as mock/index.html; on request add parts, layers and tokens"
 
 hooks:
   after_plan:

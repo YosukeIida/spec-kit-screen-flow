@@ -52,15 +52,18 @@ I = dict(
     hand='<path d="M7 10V4.5a1.2 1.2 0 0 1 2.4 0V9M9.4 9V3.5a1.2 1.2 0 0 1 2.4 0V9M11.8 9V4.5a1.2 1.2 0 0 1 2.4 0V11c0 3.5-2 6-5 6S4 15.5 3.5 13l-1-3a1.2 1.2 0 0 1 2.2-.9L7 12"/>',
 )
 
-def hot(href, inner, style="", label=None):
+def named(name):
+    return f' data-name="{name}"' if name else ""
+
+def hot(href, inner, style="", label=None, name=None):
     al = f' aria-label="{label}"' if label else ""
-    return f'<a class="hot" href="{href}"{al} style="{style}">{inner}</a>'
+    return f'<a class="hot" href="{href}"{al}{named(name)} style="{style}">{inner}</a>'
 
-def box(inner, style=""):
-    return f'<div style="{style}">{inner}</div>'
+def box(inner, style="", name=None):
+    return f'<div{named(name)} style="{style}">{inner}</div>'
 
-def maybe(href, inner, style, label=None):
-    return hot(href, inner, style, label) if href else box(inner, style)
+def maybe(href, inner, style, label=None, name=None):
+    return hot(href, inner, style, label, name) if href else box(inner, style, name or label)
 
 def ring(pct, href=None, size=40):
     color = C["bl"] if pct >= 95 else C["wk"] if pct >= 80 else C["ac"]
@@ -71,20 +74,20 @@ def ring(pct, href=None, size=40):
          f'<circle cx="20" cy="20" r="{r}" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round" '
          f'stroke-dasharray="{circ * pct / 100:.1f} {circ:.1f}" transform="rotate(-90 20 20)"></circle></svg>'
          f'<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:{C["fg"]}">{pct}</span>')
-    return maybe(href, s, f"position:relative;display:block;width:{size}px;height:{size}px;flex:none", f"Context {pct} percent used")
+    return maybe(href, s, f"position:relative;display:block;width:{size}px;height:{size}px;flex:none", f"Context {pct} percent used", "Context ring")
 
-def circle_btn(icon, href=None, label="", extra=""):
-    st = (f"width:40px;height:40px;border-radius:20px;border:1px solid {C['bd']};background:{C['raised']};"
+def circle_btn(icon, href=None, label="", size=40, extra=""):
+    st = (f"width:{size}px;height:{size}px;border-radius:{size // 2}px;border:1px solid {C['bd']};background:{C['raised']};"
           f"display:flex;align-items:center;justify-content:center;color:{C['fg']};flex:none;box-sizing:border-box;{extra}")
     return maybe(href, svg(I[icon]), st, label)
 
 def header(title="Global time slider", path="~/workspace/…/webapp/dashboard", pct=52,
            more=None, ring_href=None, top=54):
-    t = (f'<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">'
-         f'<div style="font-size:15.5px;font-weight:600;color:{C["fg"]};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{title}</div>'
-         f'<div style="font-size:12px;color:{C["mu"]};white-space:nowrap;overflow:hidden">{path}</div></div>')
+    t = (f'<div data-name="Title block" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">'
+         f'<div data-name="Title" style="font-size:15.5px;font-weight:600;color:{C["fg"]};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{title}</div>'
+         f'<div data-name="Folder" style="font-size:12px;color:{C["mu"]};white-space:nowrap;overflow:hidden">{path}</div></div>')
     rg = ring(pct, ring_href) if pct is not None else ""
-    return (f'<div style="display:flex;align-items:center;gap:8px;padding:{top}px 12px 10px;border-bottom:1px solid {C["bd"]}">'
+    return (f'<div data-name="Header" style="display:flex;align-items:center;gap:8px;padding:{top}px 12px 10px;border-bottom:1px solid {C["bd"]}">'
             f'{circle_btn("back", None, "Back")}{t}{rg}{circle_btn("more", more, "More")}</div>')
 
 def bubble(text):
@@ -100,59 +103,59 @@ def fold(text, href=None, open_=False, failed=None):
     inner = (f'<span style="display:flex;{rot}color:{C["mu"]}">{svg(I["chev"], 13, 2)}</span>'
              f'<span style="font-size:13px;line-height:1.4;color:{C["mu"]}">{text[0]}{f}{text[1]}</span>')
     return maybe(href, inner, "display:flex;gap:6px;align-items:flex-start;min-height:22px",
-                 "Hide the steps" if open_ else "Show the steps")
+                 "Hide the steps" if open_ else "Show the steps", "Fold row")
 
 def step(icon, name, summary, err=False):
-    return (f'<div style="display:flex;gap:8px;align-items:center;font-size:13px;min-height:24px">'
+    return (f'<div data-name="Step" style="display:flex;gap:8px;align-items:center;font-size:13px;min-height:24px">'
             f'<span style="color:{C["mu"]};display:flex">{svg(I[icon], 15)}</span>'
             f'<span style="font-weight:600;color:{C["bl"] if err else C["fg"]}">{name}</span>'
             f'<span style="color:{C["mu"]};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{summary}</span></div>')
 
 def steps(rows):
-    return (f'<div style="border-left:1.5px solid {C["bd"]};padding-left:10px;display:flex;flex-direction:column;gap:4px">'
+    return (f'<div data-name="Steps" style="border-left:1.5px solid {C["bd"]};padding-left:10px;display:flex;flex-direction:column;gap:4px">'
             + "".join(rows) + "</div>")
 
 def working(t="0:17"):
     dots = "".join(f'<span style="width:5px;height:5px;border-radius:3px;background:{C["wk"]};opacity:{o}"></span>' for o in (1, .6, .3))
-    return (f'<div style="display:flex;gap:8px;align-items:center;font-size:13px;color:{C["wk"]}">'
-            f'<span style="display:flex;gap:3px">{dots}</span>'
+    return (f'<div data-name="Working" style="display:flex;gap:8px;align-items:center;font-size:13px;color:{C["wk"]}">'
+            f'<span data-name="Dots" style="display:flex;gap:3px">{dots}</span>'
             f'<span style="font-family:{MONO};font-size:12.5px;font-variant-numeric:tabular-nums">{t}</span><span>Working</span></div>')
 
 def chip(model="Opus 5.5", effort="Medium", href=None, on=False):
     ring_ = f"outline:2px solid {C['ac']};outline-offset:2px;" if on else ""
     inner = (f'<span style="font-weight:500">{model}</span><span style="color:{C["mu"]}">· {effort}</span>'
              f'<span style="display:flex;color:{C["mu"]}">{svg(I["chevd"], 12, 2)}</span>')
-    st = (f"display:flex;gap:5px;align-items:center;height:36px;padding:0 12px;border-radius:18px;border:1px solid {C['bd']};"
+    st = (f"display:flex;gap:5px;align-items:center;height:{CHIP_H}px;padding:0 12px;border-radius:{CHIP_H // 2}px;border:1px solid {C['bd']};"
           f"font-size:13.5px;color:{C['fg']};white-space:nowrap;box-sizing:border-box;{ring_}")
-    return maybe(href, inner, st, f"Model {model}, effort {effort}")
+    return maybe(href, inner, st, f"Model {model}, effort {effort}", "Model chip")
 
 def thumb(i, x_href=None, show_x=False, progress=None, failed=False):
     grads = ["linear-gradient(135deg,#3d6b8f,#9cc3a1)", "linear-gradient(135deg,#c98b5a,#e9d39b)"]
     over = ""
     if progress is not None:
-        over = (f'<span style="position:absolute;left:6px;right:6px;bottom:6px;height:4px;border-radius:2px;background:rgba(0,0,0,0.4)">'
+        over = (f'<span data-name="Progress" style="position:absolute;left:6px;right:6px;bottom:6px;height:4px;border-radius:2px;background:rgba(0,0,0,0.4)">'
                 f'<span style="display:block;height:4px;border-radius:2px;width:{progress}%;background:{C["fg"]}"></span></span>')
     if failed:
-        over = (f'<span style="position:absolute;inset:0;border-radius:12px;background:rgba(0,0,0,0.45);display:flex;align-items:center;'
+        over = (f'<span data-name="Failed" style="position:absolute;inset:0;border-radius:{R_THUMB}px;background:rgba(0,0,0,0.45);display:flex;align-items:center;'
                 f'justify-content:center;color:{C["bl"]}">{svg(I["warn"], 20)}</span>')
     x = ""
     if x_href or show_x:
         x = maybe(x_href, svg(I["x"], 11, 2.4),
                   f"position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:11px;background:{C['fg']};color:{C['bg']};"
                   f"display:flex;align-items:center;justify-content:center", "Remove image")
-    return f'<span style="position:relative;display:block;width:56px;height:56px;border-radius:12px;background:{grads[i % 2]};flex:none">{over}{x}</span>'
+    return f'<span data-name="Thumbnail" style="position:relative;display:block;width:{THUMB}px;height:{THUMB}px;border-radius:{R_THUMB}px;background:{grads[i % 2]};flex:none">{over}{x}</span>'
 
 def composer(text="", placeholder="Message Global time slider", state="idle", thumbs=0, send_href=None, text_href=None,
              plus_href=None, plus_off=False, chip_href=None, x_href=None, show_x=False, progress=None, failed=False,
              chip_on=False, model="Opus 5.5", effort="Medium", show_chip=True, caret=False):
     att = ""
     if thumbs:
-        att = (f'<div style="display:flex;gap:10px;padding:{ATT_INSET}px {ATT_INSET}px 10px">'
+        att = (f'<div data-name="Attachments" style="display:flex;gap:10px;padding:{ATT_INSET}px {ATT_INSET}px 10px">'
                + "".join(thumb(i, x_href, show_x, progress, failed) for i in range(thumbs)) + "</div>")
     cur = f'<span style="display:inline-block;width:2px;height:18px;background:{C["ac"]};vertical-align:-3px;margin-left:1px"></span>' if caret else ""
     txt = maybe(text_href, (text or f'<span style="color:{C["dim"]}">{placeholder}</span>') + cur,
                 f"display:block;padding:4px 6px 10px;font-size:15.5px;line-height:1.35;color:{C['fg']};min-height:24px", "Message")
-    plus = circle_btn("plus", plus_href, "Attach images", "width:38px;height:38px;" + ("opacity:0.4;" if plus_off else ""))
+    plus = circle_btn("plus", plus_href, "Attach images", BTN, "opacity:0.4;" if plus_off else "")
     ch = chip(model, effort, chip_href, chip_on) if show_chip else ""
     if state == "working":
         sb = maybe(send_href, f'<span style="width:13px;height:13px;border-radius:3px;background:{C["bl"]}"></span>',
@@ -160,20 +163,20 @@ def composer(text="", placeholder="Message Global time slider", state="idle", th
                    "Stop")
     elif state == "sending":
         sb = box(f'<span style="width:16px;height:16px;border-radius:8px;border:2px solid {C["acfg"]};border-right-color:transparent;box-sizing:border-box"></span>',
-                 f"margin-left:auto;width:{SEND}px;height:{SEND}px;border-radius:{SEND // 2}px;background:{C['ac']};display:flex;align-items:center;justify-content:center")
+                 f"margin-left:auto;width:{SEND}px;height:{SEND}px;border-radius:{SEND // 2}px;background:{C['ac']};display:flex;align-items:center;justify-content:center", "Send, sending")
     else:
         enabled = bool(text or thumbs)
         st = (f"margin-left:auto;width:{SEND}px;height:{SEND}px;border-radius:{SEND // 2}px;background:{C['ac']};color:{C['acfg']};display:flex;"
               f"align-items:center;justify-content:center;{'' if enabled else 'opacity:0.4;'}")
         sb = maybe(send_href if enabled else None, svg(I["up"], 18, 2.2), st, "Send")
-    return (f'<div style="margin:0 10px 30px;border:1px solid {C["bd"]};border-radius:{R_CARD}px;background:{C["raised"]};padding:{PAD}px">'
-            f'{att}{txt}<div style="display:flex;align-items:center;gap:{GAP}px">{plus}{ch}{sb}</div></div>')
+    return (f'<div data-name="Composer" style="display:flex;flex-direction:column;margin:0 10px 30px;border:1px solid {C["bd"]};border-radius:{R_CARD}px;background:{C["raised"]};padding:{PAD}px">'
+            f'{att}{txt}<div data-name="Controls" style="display:flex;align-items:center;gap:{GAP}px">{plus}{ch}{sb}</div></div>')
 
 def toast(title, body="", href=None):
     b = f'<div style="font-size:13px;color:{C["mu"]};margin-top:2px">{body}</div>' if body else ""
     st = (f"position:absolute;left:16px;right:16px;top:112px;z-index:3;display:block;background:{C['pop']};border:1px solid {C['bd']};"
           f"border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,0.35)")
-    return maybe(href, f'<div style="font-size:14.5px;font-weight:600;color:{C["fg"]}">{title}</div>{b}', st, "Dismiss")
+    return maybe(href, f'<div style="font-size:14.5px;font-weight:600;color:{C["fg"]}">{title}</div>{b}', st, "Dismiss", "Toast")
 
 def scrim(href):
     return hot(href, "", f"position:absolute;inset:0;z-index:1;background:{C['scrim']};display:block", "Close")
@@ -186,7 +189,7 @@ def menu(sections, pos, width=262, foot=None):
         for j, it in enumerate(sec):
             top = f"border-top:1px solid {C['bd']};" if j else ""
             if it.get("cap"):
-                rows.append(f'<div style="padding:10px 14px 4px;font-size:12.5px;color:{C["mu"]}">{it["cap"]}</div>')
+                rows.append(f'<div data-name="Caption" style="padding:10px 14px 4px;font-size:12.5px;color:{C["mu"]}">{it["cap"]}</div>')
                 continue
             off = it.get("off")
             col = C["dim"] if off else (C["bl"] if it.get("red") else C["fg"])
@@ -195,10 +198,10 @@ def menu(sections, pos, width=262, foot=None):
             sub = f'<div style="font-size:12.5px;color:{C["mu"]};overflow-wrap:anywhere;line-height:1.35;margin-top:2px">{it["sub"]}</div>' if it.get("sub") else ""
             inner = f'{ic}<span style="flex:1;min-width:0"><span style="display:block">{it["t"]}</span>{sub}</span>{ck}'
             st = f"{top}display:flex;align-items:center;gap:10px;padding:11px 14px;min-height:44px;box-sizing:border-box;font-size:15px;color:{col}"
-            rows.append(maybe(None if off else it.get("href"), inner, st))
-        out.append(f'<div style="{sep}">' + "".join(rows) + "</div>")
-    f = f'<div style="padding:9px 14px 11px;font-size:12.5px;line-height:1.35;color:{C["mu"]};border-top:1px solid {C["bd"]}">{foot}</div>' if foot else ""
-    return (f'<div style="position:absolute;{pos};z-index:2;width:{width}px;background:{C["pop"]};border:1px solid {C["bd"]};'
+            rows.append(maybe(None if off else it.get("href"), inner, st, name="Row"))
+        out.append(f'<div data-name="Section" style="{sep}">' + "".join(rows) + "</div>")
+    f = f'<div data-name="Footnote" style="padding:9px 14px 11px;font-size:12.5px;line-height:1.35;color:{C["mu"]};border-top:1px solid {C["bd"]}">{foot}</div>' if foot else ""
+    return (f'<div data-name="Menu" style="position:absolute;{pos};z-index:2;width:{width}px;background:{C["pop"]};border:1px solid {C["bd"]};'
             f'border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.35)">' + "".join(out) + f + "</div>")
 
 def screen(title, head, body, comp, overlay=""):
@@ -244,7 +247,7 @@ add("Chat-SendingText", "Sending",
     [("message sent (by itself)", "#Chat-Working"), ("send fails (by itself)", None, "toast Not sent; the text stays in the box")])
 
 INERT = header()
-POP = (f'<div style="position:absolute;top:110px;right:60px;z-index:2;width:236px;background:{C["pop"]};border:1px solid {C["bd"]};'
+POP = (f'<div data-name="Context popover" style="position:absolute;top:110px;right:60px;z-index:2;width:236px;background:{C["pop"]};border:1px solid {C["bd"]};'
        f'border-radius:16px;padding:14px 16px;box-shadow:0 12px 30px rgba(0,0,0,0.35)">'
        f'<div style="font-size:15px;font-weight:600;margin-bottom:6px">Context</div>'
        f'<div style="font-size:14px;font-variant-numeric:tabular-nums">104,922 of 200,000 tokens</div>'
@@ -333,10 +336,10 @@ add("Chat-MoreBusy", "More menu while working",
 
 OPTS = [("1", "Yes", "#Chat-Working"), ("2", "Yes, and don’t ask again for npm test", "#Chat-Working"), ("3", "No, and tell Claude what to do", "#Chat")]
 def card(live=True):
-    return (f'<div style="border:1px solid rgba(240,112,95,0.45);background:rgba(240,112,95,0.08);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">'
+    return (f'<div data-name="Question card" style="border:1px solid rgba(240,112,95,0.45);background:rgba(240,112,95,0.08);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">'
             f'<div style="display:flex;gap:8px;align-items:center;font-size:14.5px;font-weight:600;color:{C["fg"]}"><span style="display:flex;color:{C["bl"]}">{svg(I["hand"], 17)}</span>Run npm test?</div>'
             + "".join(maybe(h if live else None, f'<span style="font-family:{MONO};font-size:13px;font-weight:600;color:{C["mu"]};width:16px">{k}</span><span style="font-size:14.5px">{t}</span>',
-                            f"display:flex;gap:10px;align-items:center;min-height:44px;padding:0 10px;border-radius:12px;background:{C['raised']}")
+                            f"display:flex;gap:10px;align-items:center;min-height:44px;padding:0 10px;border-radius:12px;background:{C['raised']}", name="Option")
                       for k, t, h in OPTS)
             + f'<div style="font-size:13px;color:{C["mu"]}">Open Terminal to answer it, or send a reply below.</div></div>')
 add("Chat-Blocked", "The agent asks",
@@ -390,6 +393,19 @@ add("Changes", "Changes sheet", screen("Changes sheet", INERT, turn1(), composer
     [("edit", "src/dashboard/useTimeRange.ts", "+38 −4"), ("edit", "src/dashboard/TimeSlider.tsx", "+61"), ("edit", "src/dashboard/Dashboard.tsx", "+3 −9")], NOTE)),
     [("Done, or outside", "#Chat", "back")])
 
+COLORS = [("background", C["bg"], "screens"), ("raised", C["raised"], "composer card, buttons"), ("popover", C["pop"], "menus, popovers, toasts"),
+          ("border", C["bd"], "1 pt edges and rules"), ("foreground", C["fg"], "text"), ("muted", C["mu"], "secondary text; 4.5:1 or more"),
+          ("dim", C["dim"], "placeholder only"), ("accent", C["ac"], "Send, links, ring under 80 %, checks"),
+          ("working", C["wk"], "working row, ring from 80 %"), ("blocked", C["bl"], "failures, Stop, ring from 95 %")]
+TYPE = [("Title", "15.5 semibold"), ("Body and messages", "15 / 1.5"), ("Composer text", "15.5 / 1.35"), ("Menu rows", "15"),
+        ("Fold row, steps", "13"), ("Captions, footnotes", "12.5"), ("Folder path", "12"), ("Timer, terminal", "12.5 mono, tabular")]
+SPACE = [("4", "text padding top"), ("8", "header gap, controls gap"), ("10", "card padding, menu icon gap"), ("12", "header sides, toast"),
+         ("14", "menu rows, popover sides"), ("16", "screen sides, toast inset"), ("17", "thumbnail inset from the card edge")]
+RADII = [("12", "thumbnails, terminal keys"), ("16", "menus, popovers, toasts, cards"), ("18", "sheets' top corners, user bubble, chip (pill)"),
+         (str(R_CARD), "composer card (concentric with its 38 pt circles)"), ("circle", "buttons, ring")]
+m.set_tokens(intro="The values every screen uses. Colours are the app's Graphite theme (HerdrTheme.graphite); the light theme maps the same names to Paper.",
+             color=COLORS, type=TYPE, spacing=SPACE, radius=RADII)
+
 def label(t):
     return f'<div style="font-size:13px;color:{C["mu"]};margin-bottom:8px">{t}</div>'
 def cell(t, inner, w=CW):
@@ -400,8 +416,11 @@ def sheetpage(name, title, intro, groups, h):
     root = (f'<div style="width:{PW}px;height:{h}px;box-sizing:border-box;background:{C["canvas"]};color:{C["fg"]};font-family:{FONT};padding:48px;'
             f'display:flex;flex-direction:column;gap:32px"><div><h1 style="margin:0;font-size:32px;letter-spacing:-0.02em">{title}</h1>'
             f'<p style="margin:8px 0 0;color:{C["mu"]};font-size:15px;max-width:70ch">{intro}</p></div>{g}</div>')
-    m.sheet(name, title, root, h, "parts")
-sheetpage("Parts-Composer", "Composer: states", "Every state of the message box. Send sits on the right and turns into Stop while the agent works.", [
+    m.sheet(name, title, root, h)
+sheetpage("Parts-Composer", "Composer: states",
+          f"Every state of the message box. Send sits on the right and turns into Stop while the agent works. The card's corner radius ({R_CARD}) is its padding "
+          f"({PAD}) plus the radius of the {BTN} pt buttons in its corners ({BTN // 2}), so the curves run parallel; the thumbnails sit {ATT_INSET} pt further in "
+          f"for the same reason. Hit areas are 44 × 44 around the {BTN} pt circles.", [
     ("Text and send", [cell("Empty: Send is dimmed", composer()), cell("Typing: Send is live", composer(text="Keep the range in the URL", caret=True)),
                        cell("Sending: spinner, input locked", composer(text="Keep the range in the URL", state="sending"))]),
     ("Images", [cell("Two images attached; × removes one", composer(text="See the photos", thumbs=2, show_x=True)),
@@ -413,7 +432,8 @@ sheetpage("Parts-Composer", "Composer: states", "Every state of the message box.
 ], 1180)
 def hdr_cell(t, **k):
     return cell(t, header(top=4, **k))
-sheetpage("Parts-Header", "Header and context ring", "The title row on the chat page. The folder keeps its start and its last two folders; whole folders drop from the middle.", [
+sheetpage("Parts-Header", "Header and context ring", "The title row on the chat page. Only the title block grows; the buttons and the ring keep their size. "
+          "The folder keeps its start and its last two folders; whole folders drop from the middle.", [
     ("Folder path", [hdr_cell("Short path: shown whole", path="~/projects/webapp"),
                      hdr_cell("Long path: middle folders dropped", path="~/workspace/github.com/…/webapp/dashboard"),
                      hdr_cell("Very long: start and last folder", path="~/workspace/…/dashboard")]),
@@ -432,7 +452,8 @@ sheetpage("Parts-Turn", "Turn rows", "How a finished turn folds and opens, the r
 ], 1260)
 def menu_cell(t, secs, foot=None, h=420):
     return cell(t, f'<div style="position:relative;height:{h}px">' + menu(secs, "left:16px;top:4px", foot=foot) + "</div>")
-sheetpage("Parts-Menus", "Menus", "The model menu from the chip, the ••• menu on the chat page, and the terminal page's menu.", [
+sheetpage("Parts-Menus", "Menus", "The model menu from the chip, the ••• menu on the chat page, and the terminal page's menu. Menus, the context popover "
+          "and toasts share one surface: popover colour, 1 pt border, radius 16, the same shadow. Rows never round their corners; the menu clips them.", [
     ("Model menu", [menu_cell("Agent idle: choices live", model_secs(False, None, None), FOOT, 520),
                     menu_cell("Agent working: greyed out", model_secs(True, None, None), "Available when the agent stops working.", 500),
                     menu_cell("Codex: read-only", [[{"cap": "Model"}, {"t": "gpt-6.2-sol", "on": True}], [{"cap": "Effort"}, {"t": "Medium", "on": True}]],
@@ -441,124 +462,6 @@ sheetpage("Parts-Menus", "Menus", "The model menu from the chip, the ••• m
                    menu_cell("Terminal page: the existing menu plus Show chat", [[dict(x, href=None) for x in s] for s in TMENU], None, 520)]),
 ], 1540)
 
-RED, RED_BG = "#ff5fa2", "rgba(255,95,162,0.22)"
-def tag(text, pos="left:0;top:-15px"):
-    return (f'<span style="position:absolute;{pos};z-index:5;font-family:{MONO};font-size:9.5px;line-height:13px;white-space:nowrap;'
-            f'background:{RED};color:#fff;padding:0 4px;border-radius:3px">{text}</span>')
-def gap_bar(w, label=True):
-    t = tag(str(w), "left:50%;top:-15px;transform:translateX(-50%)") if label else ""
-    return f'<span style="position:relative;display:block;align-self:stretch;width:{w}px;flex:none;background:{RED_BG}">{t}</span>'
-def tree(lines):
-    return (f'<pre style="margin:0;font-family:{MONO};font-size:13px;line-height:1.7;color:{C["fg"]};white-space:pre;overflow:hidden">'
-            + "\n".join(lines) + "</pre>")
-def spec_page(name, title, intro, left, right, h):
-    root = (f'<div style="width:{PW}px;height:{h}px;box-sizing:border-box;background:{C["canvas"]};color:{C["fg"]};font-family:{FONT};padding:48px;'
-            f'display:flex;flex-direction:column;gap:28px"><div><h1 style="margin:0;font-size:32px;letter-spacing:-0.02em">{title}</h1>'
-            f'<p style="margin:8px 0 0;color:{C["mu"]};font-size:15px;max-width:76ch">{intro}</p></div>'
-            f'<div style="display:flex;flex-wrap:wrap;gap:40px 56px;align-items:flex-start">{left}<div style="flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:20px">{"".join(right)}</div></div></div>')
-    m.sheet(name, title, root, h, "spec")
-def zoomed(inner, w):
-    return f'<div style="flex:none;width:{w * 2}px"><div style="zoom:2;width:{w}px;padding-top:16px">{inner}</div></div>'
-LEGEND = (f'<div style="display:flex;gap:16px;align-items:center;font-size:13px;color:{C["mu"]}">'
-          f'<span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:14px;background:{RED_BG};border:1px solid {RED}"></span>padding and gaps</span>'
-          f'<span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:14px;background:{RED};border-radius:3px"></span>size, radius</span>'
-          f'<span>Drawn at 2×; numbers are points.</span></div>')
-
-def thumb_spec(i):
-    return f'<span style="position:relative;display:block">{thumb(i)}{tag(f"{THUMB}×{THUMB} r{R_THUMB}") if i == 0 else ""}</span>'
-COMP_SPEC = (
-    f'<div style="position:relative;width:320px;box-sizing:border-box;border:1px solid {C["bd"]};border-radius:{R_CARD}px;background:{C["raised"]};'
-    f'padding:{PAD}px;box-shadow:inset 0 0 0 {PAD}px {RED_BG}">{tag(f"card · r{R_CARD} = padding {PAD} + button {BTN // 2}", "left:0;top:-15px")}'
-    f'<div style="position:relative;display:flex;padding:{ATT_INSET}px {ATT_INSET}px 10px;box-shadow:inset 0 0 0 {ATT_INSET}px rgba(255,95,162,0.12)">'
-    f'{thumb_spec(0)}{gap_bar(10, label=False)}{thumb_spec(1)}</div>'
-    f'<div style="position:relative;padding:4px 6px 10px;font-size:15.5px;line-height:1.35;color:{C["fg"]};box-shadow:inset 0 0 0 4px rgba(255,95,162,0.12)">'
-    f'See the photos{tag("text · padding 4 6 10", "right:0;top:2px")}</div>'
-    f'<div style="display:flex;align-items:center">'
-    f'<span style="position:relative;display:block">{circle_btn("plus", None, "Attach images", f"width:{BTN}px;height:{BTN}px")}{tag(f"{BTN}×{BTN} r{BTN // 2}", "left:0;top:-15px")}</span>'
-    f'{gap_bar(GAP)}<span style="position:relative;display:block">{chip()}{tag(f"h{CHIP_H} r{CHIP_H // 2} · padding 0 12", "left:0;top:-15px")}</span>'
-    f'<span style="flex:1;align-self:stretch;background:repeating-linear-gradient(90deg,transparent 0 6px,{RED_BG} 6px 8px)"></span>'
-    f'<span style="position:relative;display:block;width:{SEND}px;height:{SEND}px;border-radius:{SEND // 2}px;background:{C["ac"]};color:{C["acfg"]};display:flex;align-items:center;justify-content:center">'
-    f'{svg(I["up"], 18, 2.2)}{tag(f"{SEND}×{SEND}", "right:0;top:-15px")}</span></div></div>')
-spec_page("Spec-Composer", "Spec: composer",
-    "The parts of the message box, how each one lays out, and its sizes. The card's corner radius equals the inset plus the radius of what sits in the corner, so the curves run parallel.",
-    zoomed(COMP_SPEC, 320),
-    [LEGEND, tree([
-        f"Composer card        vertical · padding {PAD} · radius {R_CARD} · fill width",
-        f"├─ Attachments row   horizontal · gap 10 · padding {ATT_INSET} {ATT_INSET} 10 · hug",
-        f"│  └─ Thumbnail ×n   {THUMB} × {THUMB} · radius {R_THUMB} = {R_CARD} − ({PAD} + {ATT_INSET})",
-        "├─ Message text      padding 4 6 10 · 15.5 / 1.35 · fill width · 1–6 lines",
-        f"└─ Controls row      horizontal · gap {GAP} · align center · fill width",
-        f"   ├─ Attach +       {BTN} × {BTN} · circle, radius {BTN // 2} = {R_CARD} − {PAD}",
-        f"   ├─ Model chip     height {CHIP_H} · padding 0 12 · pill · hug",
-        "   ├─ (space)        fill: pushes Send to the right edge",
-        f"   └─ Send / Stop    {SEND} × {SEND} · circle · radius {SEND // 2} = {R_CARD} − {PAD}"]),
-     f'<div style="font-size:14px;line-height:1.55;color:{C["mu"]};max-width:60ch">Hit areas are 44 × 44 around the 38 pt circles. '
-     f'The thumbnail row is inset {ATT_INSET} more so the thumbnails\' {R_THUMB} pt corners stay parallel to the card\'s {R_CARD} pt corner. '
-     f'Before this sheet the card had radius 22 with 38 pt buttons in its corners, which left the gap at the corners wider than the 10 pt padding.</div>'],
-    960)
-
-HDR_SPEC = (f'<div style="position:relative">{header(top=12)}'
-            f'{tag("padding 12 12 10 (54 on screen: status bar) · gap 8", "left:0;top:-15px")}'
-            f'{tag("40×40 circle", "left:12px;top:56px")}{tag("ring 40 · stroke 3", "right:60px;top:56px")}</div>')
-spec_page("Spec-Header", "Spec: header",
-    "The title row of the chat page. Only the title block grows; the buttons and the ring keep their size.",
-    zoomed(HDR_SPEC, W),
-    [LEGEND, tree([
-        "Header bar         horizontal · gap 8 · padding 54 12 10 · align center · rule 1 below",
-        "├─ Back            40 × 40 · circle · 1 px border",
-        "├─ Title block     vertical · gap 1 · fill · clips",
-        "│  ├─ Title        15.5 semibold · 1 line · ellipsis",
-        "│  └─ Folder       12 · 1 line · drops whole folders from the middle",
-        "├─ Context ring    40 × 40 · stroke 3 · number 12.5 semibold, tabular digits",
-        "└─ More •••        40 × 40 · circle"])],
-    580)
-
-MENU_SPEC = (f'<div style="position:relative;height:450px">'
-             + menu(model_secs(False, None, None), "left:0;top:16px", foot=FOOT)
-             + tag("width 262 · r16 · clips", "left:0;top:0") + tag("row: padding 11 14 · gap 10 · min 44", "left:120px;top:66px")
-             + tag("section rule 6", "left:150px;top:184px") + "</div>")
-spec_page("Spec-Menus", "Spec: menus and popovers",
-    "Menus, the context popover and toasts share one surface: popover colour, 1 pt border, radius 16, the same shadow. Rows inside never round their corners; the menu clips them.",
-    zoomed(MENU_SPEC, 270),
-    [LEGEND, tree([
-        "Menu               vertical · width 262 · radius 16 · clips · shadow 0 12 30 / 35 %",
-        "├─ Section         vertical · 6 pt rule above (not the first)",
-        "│  ├─ Caption      padding 10 14 4 · 12.5 muted",
-        "│  └─ Row          horizontal · gap 10 · padding 11 14 · min height 44 · 1 pt rule above",
-        "│     ├─ Icon      17",
-        "│     ├─ Label     15 · fill · sub-line 12.5 muted",
-        "│     └─ Check     16 · accent · pushed right",
-        "└─ Footnote        padding 9 14 11 · 12.5 muted · 1 pt rule above",
-        "",
-        "Context popover    width 236 · padding 14 16 · radius 16",
-        "Toast              left and right 16 · padding 12 14 · radius 16 · top 112",
-        "Sheet              top corners 18 · padding 0 16 · title row 56"])],
-    1480)
-
-def swatch(name, hexv, use):
-    return (f'<div style="display:flex;gap:12px;align-items:center;min-height:36px"><span style="width:36px;height:36px;border-radius:8px;background:{hexv};border:1px solid {C["bd"]};flex:none"></span>'
-            f'<span style="width:110px;font-weight:600">{name}</span><span style="width:190px;font-family:{MONO};font-size:13px;color:{C["mu"]}">{hexv}</span>'
-            f'<span style="color:{C["mu"]};font-size:14px">{use}</span></div>')
-COLORS = [("background", C["bg"], "screens"), ("raised", C["raised"], "composer card, buttons"), ("popover", C["pop"], "menus, popovers, toasts"),
-          ("border", C["bd"], "1 pt edges and rules"), ("foreground", C["fg"], "text"), ("muted", C["mu"], "secondary text; 4.5:1 or more"),
-          ("dim", C["dim"], "placeholder only"), ("accent", C["ac"], "Send, links, ring under 80 %, checks"),
-          ("working", C["wk"], "working row, ring from 80 %"), ("blocked", C["bl"], "failures, Stop, ring from 95 %")]
-TYPE = [("Title", "15.5 semibold"), ("Body and messages", "15 / 1.5"), ("Composer text", "15.5 / 1.35"), ("Menu rows", "15"),
-        ("Fold row, steps", "13"), ("Captions, footnotes", "12.5"), ("Folder path", "12"), ("Timer, terminal", "12.5 mono, tabular")]
-SPACE = [("4", "text padding top"), ("8", "header gap, controls gap"), ("10", "card padding, menu icon gap"), ("12", "header sides, toast"),
-         ("14", "menu rows, popover sides"), ("16", "screen sides, toast inset"), ("17", "thumbnail inset from the card edge")]
-RADII = [("12", "thumbnails, terminal keys"), ("16", "menus, popovers, toasts, cards"), ("18", "sheets' top corners, user bubble, chip (pill)"),
-         (str(R_CARD), "composer card (concentric with its 38 pt circles)"), ("circle", "buttons, ring")]
-def kv(rows, w=120):
-    return "".join(f'<div style="display:flex;gap:12px;min-height:28px;font-size:14px"><span style="width:{w}px;font-family:{MONO};color:{C["fg"]}">{a}</span>'
-                   f'<span style="color:{C["mu"]}">{b}</span></div>' for a, b in rows)
-spec_page("Spec-Tokens", "Spec: tokens",
-    "The values every screen uses. Colours are the app's Graphite theme (HerdrTheme.graphite); the light theme maps the same names to Paper.",
-    f'<div style="flex:none;width:560px;display:flex;flex-direction:column;gap:6px"><div style="font-size:17px;font-weight:600;margin-bottom:6px">Colour</div>{"".join(swatch(*c) for c in COLORS)}</div>',
-    [f'<div style="font-size:17px;font-weight:600">Type</div>{kv(TYPE, 200)}',
-     f'<div style="font-size:17px;font-weight:600">Spacing</div>{kv(SPACE, 60)}',
-     f'<div style="font-size:17px;font-weight:600">Radius</div>{kv(RADII, 60)}'],
-    1780)
 m.build([
     ("Reading and the header", [
         ["Chat",     "Chat-FoldOpen"],
