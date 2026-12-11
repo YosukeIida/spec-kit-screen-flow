@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Stage 1 runs before `/speckit-plan`, from spec.md, and again after it. The Screens table lives in spec.md, and each decision the drawing needs that the spec does not make is written to spec.md's `## Screen questions` with the guess drawn. The build checks the Screens table in spec.md instead of plan.md. Pair with the design-diagrams preset 0.2.0.
+
 ## 0.2.1
 
 - Play shows the screen's name and Close in white on the dark backdrop; on a light app they were dark on dark.

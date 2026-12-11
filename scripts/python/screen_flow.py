@@ -638,7 +638,7 @@ class Mock:
         out = Path(gen_file).resolve().parent
         flow = self._flow()
         (out / "index.html").write_text(self._index(flows, flow[0]), encoding="utf-8")
-        unlinked = self._check_plan(out.parent / "plan.md")
+        unlinked = self._check_spec(out.parent / "spec.md")
         if args.canvas:
             self._canvas(flows, flow, args.canvas / "project")
         linked = sum(1 for _, _, ls in self.screens.values() for l in ls if l[1])
@@ -646,9 +646,9 @@ class Mock:
               f"{linked} linked transitions, {self._not_drawn()} not drawn")
         print(f"wrote {out / 'index.html'}" + (f" and {args.canvas / 'project'}" if args.canvas else ""))
         if unlinked is None:
-            print("no plan.md next to mock/: Mock links not checked")
+            print("no spec.md next to mock/: Mock links not checked")
         elif unlinked:
-            print("plan.md Screens rows without a mock link (fine for system UI):", "; ".join(unlinked))
+            print("spec.md Screens rows without a mock link (fine for system UI):", "; ".join(unlinked))
 
     def _not_drawn(self):
         return sum(1 for _, _, ls in self.screens.values() for l in ls if not l[1])
@@ -777,13 +777,13 @@ class Mock:
                 + "".join(f"<div>{b}</div>" for b in blocks) + "</div>")
         return root, h
 
-    def _check_plan(self, plan):
-        if not plan.exists():
+    def _check_spec(self, spec):
+        if not spec.exists():
             return None
-        m = re.search(r"^## Screens[^\n]*\n(.*?)(?=^## |\Z)", plan.read_text(encoding="utf-8"), re.M | re.S)
-        assert m, f"{plan}: no '## Screens' section; add one whose Mock column links mock/index.html#<screen id>"
+        m = re.search(r"^## Screens[^\n]*\n(.*?)(?=^## |\Z)", spec.read_text(encoding="utf-8"), re.M | re.S)
+        assert m, f"{spec}: no '## Screens' section; add one whose Mock column links mock/index.html#<screen id>"
         bad = sorted(set(re.findall(r"index\.html#([A-Za-z0-9-]+)", m[1])) - set(self.screens))
-        assert not bad, f"{plan}: the Mock column links screens that do not exist: {bad}"
+        assert not bad, f"{spec}: the Mock column links screens that do not exist: {bad}"
         rows = [r for r in m[1].splitlines() if r.startswith("|") and not set(r) <= set("|-: ")][1:]
         return [r.split("|")[1].strip() for r in rows if "index.html#" not in r]
 

@@ -14,7 +14,7 @@ Consider the user input before proceeding (if not empty). It may narrow the scre
 
 ## Goal
 
-spec.md says what must work, and plan.md's Screens table lists the screens and the states a user can see. This command draws them in two stages, so that each review costs only what it needs.
+spec.md says what must work. This command draws the screens a user sees and the states they can be in, in two stages, so that each review costs only what it needs.
 
 **Stage 1, the screens and how they connect** (always). A reviewer can answer without running the app:
 
@@ -27,7 +27,7 @@ spec.md says what must work, and plan.md's Screens table lists the screens and t
 - each part's layers with their auto layout, padding, gaps, sizes, radii and colours, which the page reads from the drawing itself, as Figma's Dev Mode does
 - the tokens: colours, type, spacing and radius
 
-Stage 1 decides which screens, states and transitions there are, which is what is settled before a PoC. Stage 2 fixes the exact values, which matter once someone builds the parts. Low-fidelity work comes first because it is quicker to make and to change (Nielsen Norman Group, "UX Prototypes: Low Fidelity vs. High Fidelity", 2016); here stage 1 keeps the app's look and drops only the part catalogue, the layer names and the tokens.
+Stage 1 decides which screens, states and transitions there are, which is what is settled before a PoC. It runs before the technical plan, from spec.md, because drawing every state finds the decisions the spec has not made while they are still cheap to change: a missing pathway is easier to add to a drawing than to a built system (Karl Wiegers, "In Search of Excellent Requirements"; SWEBOK v3, section 3.2), and BMAD runs UX design before architecture for the same reason. The decisions it finds go back to spec.md as screen questions. It runs again after the plan to draw what the plan decided. Stage 2 fixes the exact values, which matter once someone builds the parts. Low-fidelity work comes first because it is quicker to make and to change (Nielsen Norman Group, "UX Prototypes: Low Fidelity vs. High Fidelity", 2016); here stage 1 keeps the app's look and drops only the part catalogue, the layer names and the tokens.
 
 The page that shows them is the generator's, and it behaves like Figma: the flow map opens fitted to the window and pans and zooms like Figma's canvas, clicking a screen keeps its arrows highlighted, and Play opens one screen to tap through. gen.py supplies the screens, their links, where each screen sits on the map, and in stage 2 the part sheets and tokens.
 
@@ -38,10 +38,9 @@ Draw only the screens this feature adds or changes. Existing screens that the fl
 1. **Setup.** From the repository root run `.specify/scripts/bash/check-prerequisites.sh --json --paths-only` (PowerShell: `.specify/scripts/powershell/check-prerequisites.ps1 -Json -PathsOnly`) and parse `FEATURE_DIR`, `FEATURE_SPEC` and `IMPL_PLAN`. The paths below are under `FEATURE_DIR`.
 
 2. **Read the sources.**
-   - plan.md `## Screens` (screen, user stories, visible states, mock). If plan.md has no Screens section, take the screens from the user stories and acceptance scenarios in spec.md that involve the UI.
-   - spec.md: user stories, acceptance scenarios, edge cases.
-   - data-model.md: state diagrams, if any. Each state the user can see needs a screen.
-   - The app's code for the screens, menus and sheets the feature touches: their items, their loading, failure and empty branches, and the app's colours, type, spacing and radius. Never draw from screenshots or memory. Where plan.md or spec.md changes a screen, they override the code.
+   - spec.md: user stories, acceptance scenarios, edge cases, clarifications, and its `## Screens` and `## Screen questions` sections if it has them. Without a Screens section, take the screens from the user stories and acceptance scenarios that involve the UI.
+   - When the plan exists (after `/speckit-plan`): plan.md, research.md, contracts/ and data-model.md. Each state the user can see in a state diagram needs a screen, and each decision the plan took replaces the guess the mock drew.
+   - The app's code for the screens, menus and sheets the feature touches: their items, their loading, failure and empty branches, and the app's colours, type, spacing and radius. Never draw from screenshots or memory. Where spec.md or the plan changes a screen, they override the code.
 
 3. **Write the inventory in your reply before any code.**
    - Screens, one line each, named with their state ("Chat, agent working"). Everything that looks different to the user is its own screen: an open menu, a popover, a sheet, a toast, sending, failed, empty, and a menu opened while work runs.
@@ -70,10 +69,19 @@ Draw only the screens this feature adds or changes. Existing screens that the fl
      - `data-name="<layer name>"` on the outer element of each part and on its named children (see "Stage 2: parts, layers and tokens").
    - Write no comments in gen.py. What a screen shows belongs in the screen, and the decisions behind it belong in the inventory and the report, where a reviewer reads them.
 
-5. **Link from plan.md.** In the Screens table, set Mock to `[mock](mock/index.html#<screen id>)`, pointing at the screen in its default state. If plan.md has no Screens section, add one at the end. The heading starts with `## Screens` in any language; a translation may follow it (`## Screens（画面）`), since the build finds the table by this heading:
+5. **Write back to spec.md.**
+
+   **Screens.** In the Screens table, set Mock to `[mock](mock/index.html#<screen id>)`, pointing at the screen in its default state. If spec.md has no Screens section, add one before its requirements. The heading starts with `## Screens` in any language; a translation may follow it (`## Screens（画面）`), since the build finds the table by this heading:
 
    | Screen | User stories | Visible states | Mock |
    |---|---|---|---|
+
+   **Screen questions.** Whenever a screen, a state, a control, its wording or a transition needs a decision that spec.md (and the plan, once it exists) does not make, draw your best guess and add a row to a `## Screen questions` section right after Screens, with the same heading rule (`## Screen questions（画面の未決事項）`):
+
+   | ID | Screen | Question | Drawn guess | FR / user story |
+   |---|---|---|---|---|
+
+   IDs run SQ-1, SQ-2, ... and keep their numbers across runs. List only real gaps: what spec.md answers is not one. When a question is answered (by the user, `/speckit-clarify` or the plan's research.md), draw the answer and delete the row. Leave the section out when no question is open.
 
 6. **Build** with `"${SPECKIT_PYTHON_EXECUTABLE:-python3}" FEATURE_DIR/mock/gen.py`. It writes `mock/index.html` and stops with an assertion when:
    - a screen's hot links and its `links` disagree
@@ -81,7 +89,7 @@ Draw only the screens this feature adds or changes. Existing screens that the fl
    - a part sheet contains a link
    - a screen sits in no flow, or in two cells, or a flow is not a grid
    - `m.set_tokens` gets a key it does not take
-   - plan.md has no Screens section, or its Mock column links a screen id that does not exist
+   - spec.md has no Screens section, or its Mock column links a screen id that does not exist
 
    Fix gen.py or the table until it passes. The build also prints the Screens rows that link no mock. Give each of them a link unless it is system UI.
 
@@ -102,6 +110,7 @@ Draw only the screens this feature adds or changes. Existing screens that the fl
    - the path of `mock/index.html` (`#<screen id>` opens one screen alone) and the Artifact page's link, if one was published
    - the Design artifact's link, if one was published
    - the stage reached, and that stage 2 can be asked for if it was not done
+   - the screen questions, one line each, for the user or `/speckit-clarify` to answer before `/speckit-plan` (before the plan), or the ones still open (after it)
    - the inventory decisions, such as the controls that had nowhere to go
    - what was not drawn
    - what was not checked

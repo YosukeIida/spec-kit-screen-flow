@@ -20,7 +20,7 @@ GEN = textwrap.dedent(f"""
         m.sheet("P", "P", '<a class="hot" href="#A">x</a>' if case == "sheet" else '<div data-name="Part"></div>', 100)
     m.build([("f", [["A"]] if case == "row" else ["A", "B"] if case == "flat" else [["A", None], [None, "B"]])], __file__)
 """)
-PLAN = "## Screens\n\n| Screen | User stories | Visible states | Mock |\n|---|---|---|---|\n| A | 1 | x | [mock](mock/index.html#{}) |\n"
+SPEC = "## Screens\n\n| Screen | User stories | Visible states | Mock |\n|---|---|---|---|\n| A | 1 | x | [mock](mock/index.html#{}) |\n"
 
 
 class Pack(unittest.TestCase):
@@ -31,19 +31,19 @@ class Pack(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
-    def run_gen(self, case, plan_target=None, canvas=False):
+    def run_gen(self, case, spec_target=None, canvas=False):
         d = Path(tempfile.mkdtemp())
         (d / "mock").mkdir()
         (d / "mock/gen.py").write_text(GEN)
-        if plan_target == "no-screens":
-            (d / "plan.md").write_text("# Plan\n\n## Summary\n")
-        elif plan_target:
-            (d / "plan.md").write_text(PLAN.format(plan_target))
+        if spec_target == "no-screens":
+            (d / "spec.md").write_text("# Spec\n\n## Requirements\n")
+        elif spec_target:
+            (d / "spec.md").write_text(SPEC.format(spec_target))
         args = [sys.executable, str(d / "mock/gen.py"), case] + (["--canvas", str(d / "canvas")] if canvas else [])
         return d, subprocess.run(args, capture_output=True, text=True)
 
     def test_consistent_mock_builds_both_outputs(self):
-        d, r = self.run_gen("ok", plan_target="A", canvas=True)
+        d, r = self.run_gen("ok", spec_target="A", canvas=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         html = (d / "mock/index.html").read_text()
         self.assertIn('href="#B"', html)
@@ -68,12 +68,12 @@ class Build(unittest.TestCase):
         self.assertEqual([p["id"] for p in json.loads((d / "canvas/project/canvas.json").read_text())["pages"]], ["flows"])
 
     def test_each_mismatch_stops_the_build(self):
-        for case, plan, message in [("table", None, "drawn, not in the table"), ("sheet", None, "sheets stay inert"),
+        for case, spec, message in [("table", None, "drawn, not in the table"), ("sheet", None, "sheets stay inert"),
                                     ("row", None, "in no flow"), ("flat", None, "a grid is a list of rows"), ("ok", "Z", "links screens that do not exist"),
                                     ("ok", "no-screens", "no '## Screens' section"), ("kind", None, "'close'"), ("css", None, "sf- classes belong to the page"),
                                     ("tokens", None, "set_tokens takes")]:
-            with self.subTest(case=case, plan=plan):
-                _, r = self.run_gen(case, plan_target=plan)
+            with self.subTest(case=case, spec=spec):
+                _, r = self.run_gen(case, spec_target=spec)
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn(message, r.stderr)
 
