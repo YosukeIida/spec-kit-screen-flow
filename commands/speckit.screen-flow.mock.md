@@ -70,7 +70,7 @@ Draw only the screens this feature adds or changes. Existing screens that the fl
      - `data-name="<layer name>"` on the outer element of each part and on its named children (see "Stage 2: parts, layers and tokens").
    - Write no comments in gen.py. What a screen shows belongs in the screen, and the decisions behind it belong in the inventory and the report, where a reviewer reads them.
 
-5. **Link from plan.md.** In the Screens table, set Mock to `[mock](mock/index.html#<screen id>)`, pointing at the screen in its default state. If plan.md has no Screens section, add one at the end:
+5. **Link from plan.md.** In the Screens table, set Mock to `[mock](mock/index.html#<screen id>)`, pointing at the screen in its default state. If plan.md has no Screens section, add one at the end. The heading starts with `## Screens` in any language; a translation may follow it (`## Screens（画面）`), since the build finds the table by this heading:
 
    | Screen | User stories | Visible states | Mock |
    |---|---|---|---|

@@ -68,6 +68,7 @@ body:has(.sf-frame:target) .sf-labels{display:none}
 .sf-close{display:none}
 .sf-frame:target{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;padding:24px;box-sizing:border-box;background:rgba(0,0,0,0.78)}
 .sf-frame:target .sf-play{display:none}
+.sf-frame:target figcaption,.sf-frame:target figcaption :is(button,a){color:#fff}
 .sf-frame:target .sf-close{display:inline}
 body:has(.sf-frame:target){overflow:hidden}
 body:has(.sf-frame:target) .sf-map{transform:none!important}

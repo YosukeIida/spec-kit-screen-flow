@@ -35,7 +35,7 @@ When the agent is Claude with the Artifact tool, the command also publishes `ind
 Requires Spec Kit 1.4.0 or later in a project set up with `specify init`.
 
 ```bash
-specify extension add --from https://github.com/YosukeIida/spec-kit-screen-flow/archive/refs/tags/v0.2.0.zip
+specify extension add --from https://github.com/YosukeIida/spec-kit-screen-flow/archive/refs/tags/v0.2.1.zip
 ```
 
 Then run `/speckit-screen-flow-mock` (Codex: `$speckit-screen-flow-mock`) after `/speckit-plan`; add "stage 2" (or ask for the parts or tokens) to go on to stage 2, and "Design artifact" to publish one. The extension also registers an optional `after_plan` hook, so the plan command offers it.

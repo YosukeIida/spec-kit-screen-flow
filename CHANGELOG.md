@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Play shows the screen's name and Close in white on the dark backdrop; on a light app they were dark on dark.
+- A plan written in another language keeps the heading `## Screens`, with its translation after it.
+
 ## 0.2.0
 
 - Two stages: stage 1 draws the screens in the app's look, the flow map and the tap table; stage 2, on request, adds the part sheets, the tokens (`m.set_tokens`) and layer names (`data-name`).
