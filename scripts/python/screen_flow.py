@@ -29,7 +29,9 @@ INDEX_CSS = """body{margin:0;background:var(--canvas);color:var(--fg)}
 .sf-popup [aria-selected=true]{box-shadow:inset 3px 0 var(--accent)}
 .sf-frame.sf-found{outline:5px solid var(--accent);outline-offset:7px}
 .sf-tools label{display:flex;gap:6px;align-items:center;color:var(--fg)}
-.sf-steps:not([hidden]){display:flex;align-items:center;gap:6px;color:var(--fg);font-variant-numeric:tabular-nums}
+.sf-steps .sf-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-steps [role=status]{white-space:nowrap}
+.sf-steps:not([hidden]){display:flex;flex:1 1 440px;min-width:0;align-items:center;gap:6px;color:var(--fg);font-variant-numeric:tabular-nums}
 .sf-zoombar{display:flex;gap:4px}
 .sf-steps button,.sf-zoombar button{font:inherit;color:var(--fg);background:none;border:1px solid var(--border);border-radius:6px;padding:3px 10px;min-width:34px;cursor:pointer}
 #sf-z100{min-width:62px;font-variant-numeric:tabular-nums}
@@ -390,7 +392,11 @@ INDEX_JS = r"""(() => {
     }
   });
   const steps = document.querySelector(".sf-steps");
-  const [position, previous, next] = steps.children;
+  const [position, summary, previous, next] = steps.children;
+  function fadeHighlight() {
+    clearTimeout(timer);
+    if (highlighted) timer = setTimeout(() => highlighted.classList.remove("sf-found"), 1600);
+  }
   function route() {
     const h = location.hash.slice(1), t = h && document.getElementById(h), page = (t && t.closest(".sf-page")) || pages[0], was = page.hidden;
     pages.forEach(p => { p.hidden = p !== page; });
@@ -403,9 +409,11 @@ INDEX_JS = r"""(() => {
     const targets = result ? result.dataset.screens.split(" ") : [];
     const i = Number(index || 1) - 1;
     wrap.parentElement.classList.toggle("sf-review", !!targets[i]);
-    steps.hidden = !targets[i] || targets.length < 2;
+    steps.hidden = !anchor || !targets[i];
+    previous.hidden = next.hidden = targets.length < 2;
     if (!steps.hidden) {
-      position.textContent = result.querySelector("strong").textContent + " " + (i + 1) + "/" + targets.length;
+      position.textContent = result.querySelector("strong").textContent + (next.hidden ? "" : " " + (i + 1) + "/" + targets.length);
+      summary.textContent = summary.title = (result.querySelector(".sf-decision") || result.querySelector(".sf-question")).textContent;
       const jump = n => { location.hash = anchor + (n ? "/" + (n + 1) : ""); };
       previous.onclick = () => jump((i + targets.length - 1) % targets.length);
       next.onclick = () => jump((i + 1) % targets.length);
@@ -417,8 +425,8 @@ INDEX_JS = r"""(() => {
       highlighted = frames[targets[i]];
       fitScreen(highlighted.id);
       highlighted.classList.add("sf-found");
-      timer = setTimeout(() => highlighted.classList.remove("sf-found"), 1600);
-      if (!steps.hidden && document.activeElement !== search && !steps.contains(document.activeElement))
+      if (document.readyState === "complete") fadeHighlight();
+      if (!steps.hidden && !next.hidden && document.activeElement !== search && !steps.contains(document.activeElement))
         next.focus({preventScroll:true});
       window.scrollTo(0, 0);
     } else if (page === flowsPage && !playing() && highlighted) {
@@ -685,7 +693,7 @@ INDEX_JS = r"""(() => {
     if (fitted) fitAll();
     else if (highlighted) fitScreen(highlighted.id);
   });
-  window.addEventListener("load", () => { draw(); if (dev && !dev.hidden) showParts(); });
+  window.addEventListener("load", () => { draw(); fadeHighlight(); if (dev && !dev.hidden) showParts(); });
   window.addEventListener("hashchange", route);
   route();
   draw();
@@ -833,9 +841,9 @@ class Mock:
             options.append(f'<a role="option" id="sf-option-{len(options)}" tabindex="-1" href="#{anchor}" data-screens="{" ".join(screens)}">{label}</a>')
 
         for id, (text, screens, decision) in self.questions.items():
-            label = f'<strong>{id}</strong> {html.escape(text)}'
+            label = f'<strong>{id}</strong> <span class="sf-question">{html.escape(text)}</span>'
             if decision:
-                label += f'<small>Decided · {html.escape(decision)}</small>'
+                label += f'<small class="sf-decision">Decided · {html.escape(decision)}</small>'
             more = f" (+{len(screens) - 1})" if len(screens) > 1 else ""
             option(id.lower(), screens, f'{label}<small>{places[screens[0]]}{more}</small>')
         for screen, place in places.items():
@@ -848,7 +856,7 @@ class Mock:
                 'aria-controls="sf-results" aria-expanded="false" aria-autocomplete="list" autocomplete="off">'
                 '<div class="sf-popup" hidden><div role="listbox" id="sf-results" aria-label="Matches">'
                 + "".join(options) + '</div><div role="status" hidden>No matches</div></div></div>'
-                '<span class="sf-steps" hidden><span role="status"></span>'
+                '<span class="sf-steps" hidden><span role="status"></span><span class="sf-summary"></span>'
                 '<button type="button" aria-label="Previous screen">←</button>'
                 '<button type="button" aria-label="Next screen">→</button></span>')
 

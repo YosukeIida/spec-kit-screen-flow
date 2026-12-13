@@ -69,7 +69,8 @@ class Build(unittest.TestCase):
         html = (d / "mock/index.html").read_text()
         self.assertIn('placeholder="Screen or SQ-9 · 2 questions"', html)
         self.assertEqual(html.count("Show &lt;details&gt;?"), 1)
-        for output in ('role="combobox"', 'href="#sq-9"', 'SQ-9', 'data-screens="B A"', 'Previous screen', 'Next screen', 'f › B', 'f › A',
+        for output in ('role="combobox"', 'href="#sq-9"', 'SQ-9', 'data-screens="B A"', 'class="sf-question"', 'class="sf-decision"', 'class="sf-summary"',
+                       'Previous screen', 'Next screen', 'f › B', 'f › A',
                        'href="#sq-10"', 'Decided', 'Yes &amp; close', 'href="#sf-find/B"', 'href="#B"'):
             self.assertIn(output, html)
 

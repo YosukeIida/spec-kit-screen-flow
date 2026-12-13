@@ -42,7 +42,7 @@ m.question("SQ-9", "What happens if an upload fails?", screens=["Chat-Sending", 
 m.question("SQ-10", "Where can I open the terminal?", screens=["Chat-More"], decision="Use the More menu.")
 ```
 
-Share `index.html#sq-9` for the first screen or `index.html#sq-9/2` for the second. Screen links such as `#Detail` still open Play. Without questions, **Find a screen** searches titles.
+Share `index.html#sq-9` for the first screen or `index.html#sq-9/2` for the second. The bar shows the question or its decision on one line. Hover over clipped text to read it in full. Screen links such as `#Detail` still open Play. Without questions, **Find a screen** searches titles.
 
 ## Install
 
